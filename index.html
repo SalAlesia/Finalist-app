@@ -1,0 +1,919 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#f6f5f2" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#17181b" media="(prefers-color-scheme: dark)">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Shortlist">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-180.png">
+<title>Shortlist</title>
+<style>
+:root{
+  --bg:#f6f5f2; --panel:#ffffff; --side:#efede8; --text:#1d1d1f; --muted:#8a8a8e; --line:#e4e2dc;
+  --accent:#e8553f; --hover:rgba(0,0,0,.04); --danger:#d93a2b; --shadow:0 10px 40px rgba(0,0,0,.14);
+  --radius:12px;
+}
+@media (prefers-color-scheme: dark){
+  :root{ --bg:#17181b; --panel:#202125; --side:#1c1d20; --text:#ececee; --muted:#8d8d94; --line:#2e2f34;
+    --hover:rgba(255,255,255,.05); --shadow:0 10px 40px rgba(0,0,0,.5); }
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--text);
+  font:15px/1.4 -apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+  -webkit-font-smoothing:antialiased;-webkit-tap-highlight-color:transparent}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;padding:0}
+input,textarea,select{font:inherit;color:inherit}
+.app{display:flex;height:100%}
+
+/* Sidebar */
+.side{width:250px;flex:none;background:var(--side);border-right:1px solid var(--line);display:flex;flex-direction:column;
+  padding:calc(14px + env(safe-area-inset-top)) 10px calc(10px + env(safe-area-inset-bottom))}
+.brand{font-weight:700;font-size:18px;padding:4px 10px 14px;letter-spacing:-.01em}
+.nav-item{display:flex;align-items:center;gap:10px;width:100%;padding:8px 10px;border-radius:8px;text-align:left}
+.nav-item:hover{background:var(--hover)}
+.nav-item.active{background:var(--panel);box-shadow:0 1px 2px rgba(0,0,0,.06)}
+.nav-item .dot{width:10px;height:10px;border-radius:50%;flex:none}
+.nav-item .ico{width:18px;text-align:center;flex:none;opacity:.8}
+.nav-item .count{margin-left:auto;color:var(--muted);font-size:13px}
+.nav-item .name{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.nav-label{font-size:12px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.04em;padding:16px 10px 6px;display:flex;justify-content:space-between;align-items:center}
+.nav-label button{font-size:18px;line-height:1;color:var(--muted);padding:0 4px}
+.lists{flex:1;overflow:auto}
+.side-foot{border-top:1px solid var(--line);padding-top:8px;display:flex;align-items:center;gap:6px}
+.sync-pill{font-size:12px;color:var(--muted);display:flex;align-items:center;gap:6px;flex:1;padding:6px 10px}
+.sync-pill i{width:7px;height:7px;border-radius:50%;background:var(--muted);display:inline-block}
+.sync-pill.ok i{background:#34c759}.sync-pill.err i{background:var(--danger)}.sync-pill.busy i{background:#ff9f0a}
+.icon-btn{padding:6px 8px;border-radius:8px;color:var(--muted)}
+.icon-btn:hover{background:var(--hover);color:var(--text)}
+
+/* Main */
+.main{flex:1;min-width:0;overflow:auto;padding:calc(18px + env(safe-area-inset-top)) 0 120px}
+.main-inner{max-width:720px;margin:0 auto;padding:0 28px}
+.topbar{display:flex;align-items:center;gap:10px;margin-bottom:14px}
+.menu-btn{display:none;font-size:22px;padding:4px 8px;margin-left:-8px}
+.title{font-size:30px;font-weight:700;letter-spacing:-.02em;margin:0;flex:1;outline:none;border-radius:6px}
+.title[contenteditable=true]:focus{background:var(--hover)}
+.list-menu{position:relative}
+.quick{display:flex;align-items:center;gap:10px;background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:10px 14px;margin-bottom:8px}
+.quick .plus{color:var(--accent);font-size:22px;line-height:1;font-weight:300}
+.quick input{flex:1;border:0;outline:none;background:transparent;font-size:16px}
+.hint{font-size:12px;color:var(--muted);padding:0 4px 10px;min-height:18px}
+.hint b{color:var(--accent);font-weight:600}
+
+.section{margin-top:18px}
+.sec-head{display:flex;align-items:baseline;gap:8px;padding:4px 4px 6px;border-bottom:1px solid var(--line);user-select:none}
+.sec-head h3{margin:0;font-size:15px;font-weight:700}
+.sec-head .sub{font-size:12px;color:var(--muted)}
+.sec-head .n{margin-left:auto;font-size:12px;color:var(--muted)}
+.section.overdue h3{color:var(--danger)}
+.section.today h3{color:var(--accent)}
+.section.drop-target .sec-head{border-bottom-color:var(--accent)}
+.section.drop-target{background:var(--hover);border-radius:10px}
+.empty-drop{color:var(--muted);font-size:13px;padding:8px 4px;display:none}
+.dragging-any .empty-drop{display:block}
+.sec-toggle{cursor:pointer}
+
+.task{display:flex;align-items:flex-start;gap:12px;padding:9px 6px;border-bottom:1px solid var(--line);border-radius:6px;cursor:default;background:transparent;position:relative}
+.task:hover{background:var(--hover)}
+.task.selected{background:var(--hover)}
+.task.drag-over-top{box-shadow:inset 0 2px 0 var(--accent)}
+.task.drag-over-bottom{box-shadow:inset 0 -2px 0 var(--accent)}
+.check{width:20px;height:20px;border-radius:50%;border:2px solid var(--c,var(--muted));flex:none;margin-top:1px;display:grid;place-items:center;transition:background .15s}
+.check:hover{background:color-mix(in srgb,var(--c) 15%,transparent)}
+.task.done .check{background:var(--c);}
+.task.done .check::after{content:"";width:5px;height:9px;border:solid #fff;border-width:0 2px 2px 0;transform:rotate(45deg) translate(-1px,-1px)}
+.task.done .t-title{color:var(--muted);text-decoration:line-through}
+.task.completing .check{background:var(--c)}
+.t-body{flex:1;min-width:0;cursor:pointer}
+.t-title{word-wrap:break-word}
+.t-meta{font-size:12px;color:var(--muted);display:flex;gap:10px;flex-wrap:wrap;margin-top:2px}
+.t-meta .late{color:var(--danger)}
+.t-meta .lst{display:inline-flex;align-items:center;gap:4px}
+.t-meta .lst i{width:7px;height:7px;border-radius:50%;display:inline-block}
+.flag{flex:none;font-size:16px;color:var(--muted);opacity:0;padding:0 2px;line-height:1.2}
+.task:hover .flag{opacity:.5}
+.flag.on{opacity:1!important;color:#f5a623}
+@media (hover:none){.flag{opacity:.35}}
+.clear-done{font-size:12px;color:var(--muted);margin:8px 4px}
+.clear-done:hover{color:var(--danger)}
+.welcome{color:var(--muted);text-align:center;padding:40px 10px}
+
+/* Detail panel */
+.detail{width:360px;flex:none;background:var(--panel);border-left:1px solid var(--line);display:none;flex-direction:column;
+  padding:calc(16px + env(safe-area-inset-top)) 18px calc(16px + env(safe-area-inset-bottom));overflow:auto}
+.detail.open{display:flex}
+.d-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}
+.d-title{font-size:20px;font-weight:600;border:0;outline:none;background:transparent;width:100%;padding:6px 0;resize:none;overflow:hidden}
+.d-notes{width:100%;min-height:120px;border:1px solid var(--line);border-radius:10px;background:var(--bg);padding:10px;outline:none;resize:vertical}
+.d-label{font-size:12px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.04em;margin:18px 0 8px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{padding:6px 11px;border-radius:999px;border:1px solid var(--line);font-size:13px;background:var(--bg)}
+.chip:hover{border-color:var(--muted)}
+.chip.on{background:var(--accent);border-color:var(--accent);color:#fff}
+.field{width:100%;padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:var(--bg);outline:none}
+.row2{display:flex;gap:8px}
+.row2>*{flex:1}
+.d-foot{margin-top:auto;padding-top:20px;display:flex;justify-content:space-between;align-items:center;font-size:12px;color:var(--muted)}
+.danger-btn{color:var(--danger);font-size:14px;padding:6px 10px;border-radius:8px}
+.danger-btn:hover{background:color-mix(in srgb,var(--danger) 10%,transparent)}
+
+/* Modal */
+.backdrop{position:fixed;inset:0;background:rgba(0,0,0,.35);display:none;z-index:50;align-items:center;justify-content:center;padding:20px}
+.backdrop.open{display:flex}
+.modal{background:var(--panel);border-radius:16px;box-shadow:var(--shadow);width:100%;max-width:480px;max-height:90vh;overflow:auto;padding:22px}
+.modal h2{margin:0 0 4px;font-size:20px}
+.modal p{color:var(--muted);font-size:14px;margin:6px 0 12px}
+.modal ol{color:var(--muted);font-size:14px;padding-left:20px;margin:6px 0 12px}
+.modal a{color:var(--accent)}
+.btn{padding:9px 16px;border-radius:10px;background:var(--accent);color:#fff;font-weight:600}
+.btn.secondary{background:var(--hover);color:var(--text)}
+.btn-row{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.swatches{display:flex;gap:8px;flex-wrap:wrap}
+.sw{width:26px;height:26px;border-radius:50%;border:2px solid transparent}
+.sw.on{border-color:var(--text)}
+.menu{position:absolute;right:0;top:100%;background:var(--panel);border:1px solid var(--line);border-radius:10px;box-shadow:var(--shadow);padding:4px;z-index:20;min-width:170px;display:none}
+.menu.open{display:block}
+.menu button{display:block;width:100%;text-align:left;padding:8px 10px;border-radius:6px;font-size:14px}
+.menu button:hover{background:var(--hover)}
+.menu button.danger{color:var(--danger)}
+.toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom));transform:translateX(-50%) translateY(20px);background:#2c2c2e;color:#fff;padding:10px 14px;border-radius:12px;font-size:14px;opacity:0;pointer-events:none;transition:.2s;display:flex;gap:14px;align-items:center;z-index:60}
+.toast.show{opacity:1;transform:translateX(-50%);pointer-events:auto}
+.toast button{color:#ff9f86;font-weight:600}
+.scrim{display:none}
+
+/* Mobile */
+@media (max-width: 860px){
+  .menu-btn{display:block}
+  .side{position:fixed;inset:0 auto 0 0;z-index:40;transform:translateX(-100%);transition:transform .22s ease;width:82%;max-width:300px}
+  .side.open{transform:none;box-shadow:var(--shadow)}
+  .scrim.open{display:block;position:fixed;inset:0;z-index:35;background:rgba(0,0,0,.3)}
+  .main-inner{padding:0 16px}
+  .title{font-size:26px}
+  .detail{position:fixed;left:0;right:0;bottom:0;top:auto;width:auto;max-height:88vh;border-left:0;border-top:1px solid var(--line);
+    border-radius:18px 18px 0 0;z-index:45;box-shadow:var(--shadow)}
+  .detail.open ~ .scrim, .scrim.open{display:block}
+}
+</style>
+</head>
+<body>
+<div class="app" id="app">
+  <aside class="side" id="side">
+    <div class="brand">Shortlist</div>
+    <button class="nav-item" data-view="today"><span class="ico">☀︎</span><span class="name">Today</span><span class="count" id="c-today"></span></button>
+    <button class="nav-item" data-view="all"><span class="ico">≡</span><span class="name">All Tasks</span><span class="count" id="c-all"></span></button>
+    <div class="nav-label">Lists <button id="add-list" title="New list">+</button></div>
+    <div class="lists" id="lists"></div>
+    <div class="side-foot">
+      <button class="sync-pill" id="sync-pill" title="Sync settings"><i></i><span id="sync-text">Not syncing</span></button>
+      <button class="icon-btn" id="open-settings" title="Settings">⚙︎</button>
+    </div>
+  </aside>
+  <main class="main" id="main">
+    <div class="main-inner">
+      <div class="topbar">
+        <button class="menu-btn" id="menu-btn" aria-label="Menu">☰</button>
+        <h1 class="title" id="title"></h1>
+        <div class="list-menu" id="list-menu-wrap">
+          <button class="icon-btn" id="list-menu-btn" title="List options">•••</button>
+          <div class="menu" id="list-menu">
+            <button data-act="rename">Rename list</button>
+            <button data-act="color">Change color</button>
+            <button data-act="up">Move list up</button>
+            <button data-act="down">Move list down</button>
+            <button data-act="delete" class="danger">Delete list</button>
+          </div>
+        </div>
+      </div>
+      <form class="quick" id="quick" autocomplete="off">
+        <span class="plus">+</span>
+        <input id="quick-input" placeholder="Add a task — try “Call mom tomorrow” or “Pay rent every month 1/1 !”" enterkeyhint="done">
+      </form>
+      <div class="hint" id="hint"></div>
+      <div id="sections"></div>
+    </div>
+  </main>
+  <aside class="detail" id="detail"></aside>
+  <div class="scrim" id="scrim"></div>
+</div>
+
+<div class="backdrop" id="backdrop"><div class="modal" id="modal"></div></div>
+<div class="toast" id="toast"><span id="toast-text"></span><button id="toast-undo">Undo</button></div>
+
+<script>
+'use strict';
+/* ============================================================
+   Storage & model
+   ============================================================ */
+const STORE_KEY = 'shortlist.v1';
+const SYNC_KEY = 'shortlist.sync';
+const UI_KEY = 'shortlist.ui';
+const GIST_FILE = 'shortlist-data.json';
+const COLORS = ['#e8553f','#f5a623','#34c759','#30b0c7','#007aff','#5856d6','#af52de','#ff2d55','#8e8e93','#a2845e'];
+
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+const now = () => Date.now();
+
+function freshData(){
+  const t = now();
+  const a = uid(), b = uid();
+  return {
+    lists: {
+      [a]: { id:a, name:'Personal', color:COLORS[0], order:1, updatedAt:t },
+      [b]: { id:b, name:'Work', color:COLORS[4], order:2, updatedAt:t },
+    },
+    tasks: {}
+  };
+}
+
+let data = load();
+let syncCfg = JSON.parse(localStorage.getItem(SYNC_KEY) || 'null'); // {token, gistId, lastSync}
+let ui = Object.assign({ view:'today', showDone:{} }, JSON.parse(localStorage.getItem(UI_KEY) || '{}'));
+let selectedId = null;
+let dirty = false;
+
+function load(){
+  try { const d = JSON.parse(localStorage.getItem(STORE_KEY)); if (d && d.lists && d.tasks) return d; } catch(e){}
+  return freshData();
+}
+function save(markDirty = true){
+  localStorage.setItem(STORE_KEY, JSON.stringify(data));
+  if (markDirty){ dirty = true; scheduleSync(1500); }
+}
+function saveUI(){ localStorage.setItem(UI_KEY, JSON.stringify(ui)); }
+
+const liveLists = () => Object.values(data.lists).filter(l => !l.deleted).sort((a,b) => a.order - b.order || a.name.localeCompare(b.name));
+const liveTasks = () => Object.values(data.tasks).filter(t => !t.deleted && data.lists[t.listId] && !data.lists[t.listId].deleted);
+
+function touch(obj, changes){ Object.assign(obj, changes, { updatedAt: now() }); }
+
+/* ============================================================
+   Dates
+   ============================================================ */
+const pad = n => String(n).padStart(2, '0');
+const fmt = d => `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+const parseD = s => { const [y,m,d] = s.split('-').map(Number); return new Date(y, m-1, d); };
+const addDays = (s, n) => { const d = parseD(s); d.setDate(d.getDate() + n); return fmt(d); };
+const todayStr = () => fmt(new Date());
+const weekdayMon = s => (parseD(s).getDay() + 6) % 7; // 0 = Monday
+const DOW = ['sun','mon','tue','wed','thu','fri','sat'];
+const DOW_LONG = ['sunday','monday','tuesday','wednesday','thursday','friday','saturday'];
+
+function ranges(){
+  const today = todayStr();
+  const tomorrow = addDays(today, 1);
+  const endWeek = addDays(today, 6 - weekdayMon(today));     // Sunday
+  const nextStart = addDays(endWeek, 1);
+  const nextEnd = addDays(endWeek, 7);
+  return { today, tomorrow, endWeek, nextStart, nextEnd };
+}
+function prettyDate(s){
+  const r = ranges();
+  if (s === r.today) return 'Today';
+  if (s === r.tomorrow) return 'Tomorrow';
+  if (s === addDays(r.today, -1)) return 'Yesterday';
+  const d = parseD(s);
+  const opts = { weekday:'short', month:'short', day:'numeric' };
+  if (d.getFullYear() !== new Date().getFullYear()) opts.year = 'numeric';
+  return d.toLocaleDateString(undefined, opts);
+}
+function shortRange(a, b){
+  const o = { month:'short', day:'numeric' };
+  return `${parseD(a).toLocaleDateString(undefined,o)} – ${parseD(b).toLocaleDateString(undefined,o)}`;
+}
+
+/* Sections, in display order */
+const SECTIONS = [
+  { key:'overdue',  name:'Overdue' },
+  { key:'today',    name:'Today' },
+  { key:'tomorrow', name:'Tomorrow' },
+  { key:'week',     name:'This Week' },
+  { key:'nextweek', name:'Next Week' },
+  { key:'later',    name:'Later' },
+  { key:'someday',  name:'Someday' },
+];
+function bucketOf(t){
+  if (t.done) return 'done';
+  if (!t.due) return 'someday';
+  const r = ranges();
+  if (t.due < r.today) return 'overdue';
+  if (t.due === r.today) return 'today';
+  if (t.due === r.tomorrow) return 'tomorrow';
+  if (t.due <= r.endWeek) return 'week';
+  if (t.due <= r.nextEnd) return 'nextweek';
+  return 'later';
+}
+function dueForSection(key, current){
+  const r = ranges();
+  switch (key){
+    case 'today': return r.today;
+    case 'tomorrow': return r.tomorrow;
+    case 'week': { const d = addDays(r.today, 2); return (current && current >= d && current <= r.endWeek) ? current : d; }
+    case 'nextweek': return (current && current >= r.nextStart && current <= r.nextEnd) ? current : r.nextStart;
+    case 'later': return (current && current > r.nextEnd) ? current : addDays(r.nextEnd, 1);
+    case 'someday': return null;
+    case 'overdue': return current;
+  }
+  return current;
+}
+function sectionAvailable(key){
+  const r = ranges();
+  if (key === 'week') return addDays(r.today, 2) <= r.endWeek;
+  return true;
+}
+function sectionSub(key){
+  const r = ranges();
+  if (key === 'today') return prettyDate(r.today) === 'Today' ? parseD(r.today).toLocaleDateString(undefined,{weekday:'long', month:'short', day:'numeric'}) : '';
+  if (key === 'tomorrow') return parseD(r.tomorrow).toLocaleDateString(undefined,{weekday:'long'});
+  if (key === 'week') return shortRange(addDays(r.today,2), r.endWeek);
+  if (key === 'nextweek') return shortRange(r.nextStart, r.nextEnd);
+  return '';
+}
+
+/* ============================================================
+   Natural language quick add
+   ============================================================ */
+function parseQuick(text){
+  let s = ' ' + text.trim() + ' ';
+  const out = { title:'', due:undefined, flagged:false, repeat:'', labels:[] };
+  const r = ranges();
+  const take = (re, fn) => { const m = s.match(re); if (m){ fn(m); s = s.replace(re, ' '); return true; } return false; };
+
+  take(/\s!+(?=\s)/, () => { out.flagged = true; out.labels.push('★ flagged'); });
+  take(/\s(every|each)\s+(day|weekday|week|month|year)\s/i, m => {
+    const map = { day:'daily', weekday:'weekdays', week:'weekly', month:'monthly', year:'yearly' };
+    out.repeat = map[m[2].toLowerCase()]; out.labels.push('↻ ' + m[2].toLowerCase());
+  });
+  take(/\s(daily|weekly|monthly|yearly)\s/i, m => { out.repeat = m[1].toLowerCase(); out.labels.push('↻ ' + out.repeat); });
+
+  const setDue = (d, label) => { out.due = d; out.labels.push(label); };
+  take(/\s(someday|sometime|later on)\s/i, () => { out.due = null; out.labels.push('Someday'); }) ||
+  take(/\s(today|tod|tonight)\s/i, () => setDue(r.today, 'Today')) ||
+  take(/\s(tomorrow|tmrw|tmr|tom)\s/i, () => setDue(r.tomorrow, 'Tomorrow')) ||
+  take(/\snext\s+week\s/i, () => setDue(r.nextStart, 'Next week')) ||
+  take(/\snext\s+month\s/i, () => { const d = parseD(r.today); d.setMonth(d.getMonth()+1, 1); setDue(fmt(d), prettyDate(fmt(d))); }) ||
+  take(/\sin\s+(\d+)\s+(day|days|week|weeks|month|months)\s/i, m => {
+    const n = +m[1], u = m[2].toLowerCase(); let d;
+    if (u.startsWith('day')) d = addDays(r.today, n);
+    else if (u.startsWith('week')) d = addDays(r.today, n*7);
+    else { const x = parseD(r.today); x.setMonth(x.getMonth()+n); d = fmt(x); }
+    setDue(d, prettyDate(d));
+  }) ||
+  take(/\s(?:on\s+)?(next\s+)?(mon|tue|tues|wed|thu|thur|thurs|fri|sat|sun)(?:day|nesday|sday|urday)?\s/i, m => {
+    const target = DOW.indexOf(m[2].toLowerCase().slice(0,3));
+    const cur = parseD(r.today).getDay();
+    let diff = (target - cur + 7) % 7; if (diff === 0) diff = 7; if (m[1]) diff += 7;
+    const d = addDays(r.today, diff); setDue(d, prettyDate(d));
+  }) ||
+  take(/\s(?:on\s+)?(\d{1,2})[\/\-](\d{1,2})(?:[\/\-](\d{2,4}))?\s/, m => {
+    const t = parseD(r.today); let y = m[3] ? +m[3] : t.getFullYear(); if (y < 100) y += 2000;
+    let d = new Date(y, +m[1]-1, +m[2]);
+    if (!m[3] && fmt(d) < r.today) d = new Date(y+1, +m[1]-1, +m[2]);
+    if (!isNaN(d)) setDue(fmt(d), prettyDate(fmt(d)));
+  }) ||
+  take(/\s(?:on\s+)?(jan|feb|mar|apr|may|jun|jul|aug|sep|sept|oct|nov|dec)[a-z]*\.?\s+(\d{1,2})(?:st|nd|rd|th)?\s/i, m => {
+    const mi = ['jan','feb','mar','apr','may','jun','jul','aug','sep','oct','nov','dec'].indexOf(m[1].toLowerCase().slice(0,3));
+    const t = parseD(r.today); let d = new Date(t.getFullYear(), mi, +m[2]);
+    if (fmt(d) < r.today) d = new Date(t.getFullYear()+1, mi, +m[2]);
+    setDue(fmt(d), prettyDate(fmt(d)));
+  });
+
+  out.title = s.replace(/\s+/g, ' ').trim();
+  return out;
+}
+
+function nextRepeat(due, repeat){
+  const base = due || todayStr();
+  const d = parseD(base);
+  if (repeat === 'daily') d.setDate(d.getDate()+1);
+  else if (repeat === 'weekdays'){ do { d.setDate(d.getDate()+1); } while (d.getDay() === 0 || d.getDay() === 6); }
+  else if (repeat === 'weekly') d.setDate(d.getDate()+7);
+  else if (repeat === 'monthly') d.setMonth(d.getMonth()+1);
+  else if (repeat === 'yearly') d.setFullYear(d.getFullYear()+1);
+  let next = fmt(d);
+  // If it was overdue, don't leave the next one in the past
+  while (next < todayStr()) next = nextRepeat(next, repeat);
+  return next;
+}
+
+/* ============================================================
+   Actions
+   ============================================================ */
+let undoFn = null;
+function toast(msg, undo){
+  const el = document.getElementById('toast');
+  document.getElementById('toast-text').textContent = msg;
+  undoFn = undo || null;
+  document.getElementById('toast-undo').style.display = undo ? '' : 'none';
+  el.classList.add('show');
+  clearTimeout(toast._t); toast._t = setTimeout(() => el.classList.remove('show'), 4000);
+}
+document.getElementById('toast-undo').onclick = () => { if (undoFn){ undoFn(); undoFn = null; } document.getElementById('toast').classList.remove('show'); };
+
+function minOrder(listFilter){
+  const ts = liveTasks().filter(listFilter);
+  return ts.length ? Math.min(...ts.map(t => t.order || 0)) - 1 : 0;
+}
+function addTask(text){
+  const p = parseQuick(text);
+  if (!p.title) return;
+  const lists = liveLists();
+  let listId = data.lists[ui.view] ? ui.view : (ui.lastListId && data.lists[ui.lastListId] && !data.lists[ui.lastListId].deleted ? ui.lastListId : lists[0]?.id);
+  if (!listId){ const l = createList('Personal'); listId = l.id; }
+  let due = p.due;
+  if (due === undefined) due = todayStr();
+  const t = { id:uid(), listId, title:p.title, notes:'', due, flagged:p.flagged, repeat:p.repeat, done:false, doneAt:null,
+              order:minOrder(x => x.listId === listId), createdAt:now(), updatedAt:now() };
+  data.tasks[t.id] = t;
+  save(); render();
+}
+function toggleDone(id){
+  const t = data.tasks[id]; if (!t) return;
+  const prev = { ...t };
+  if (!t.done && t.repeat){
+    const next = nextRepeat(t.due, t.repeat);
+    touch(t, { due: next });
+    save(); render();
+    toast(`Done — next one ${prettyDate(next).toLowerCase() === 'tomorrow' ? 'tomorrow' : 'on ' + prettyDate(next)}`, () => { Object.assign(t, prev, { updatedAt: now() }); save(); render(); });
+    return;
+  }
+  touch(t, { done: !t.done, doneAt: !t.done ? now() : null });
+  save();
+  if (t.done){
+    const row = document.querySelector(`.task[data-id="${id}"]`);
+    if (row){ row.classList.add('completing'); setTimeout(render, 280); } else render();
+    toast('Task completed', () => { Object.assign(t, prev, { updatedAt: now() }); save(); render(); });
+  } else render();
+}
+function deleteTask(id){
+  const t = data.tasks[id]; if (!t) return;
+  touch(t, { deleted:true });
+  if (selectedId === id) closeDetail();
+  save(); render();
+  toast('Task deleted', () => { touch(t, { deleted:false }); save(); render(); });
+}
+function createList(name){
+  const lists = liveLists();
+  const l = { id:uid(), name, color:COLORS[lists.length % COLORS.length], order:(lists.at(-1)?.order || 0) + 1, updatedAt:now() };
+  data.lists[l.id] = l; save();
+  return l;
+}
+
+/* ============================================================
+   Rendering
+   ============================================================ */
+const $ = id => document.getElementById(id);
+const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+
+function render(){
+  renderSidebar();
+  renderMain();
+  if (selectedId) renderDetail();
+}
+
+function renderSidebar(){
+  const r = ranges();
+  const tasks = liveTasks().filter(t => !t.done);
+  $('c-today').textContent = tasks.filter(t => t.due && t.due <= r.today).length || '';
+  $('c-all').textContent = tasks.length || '';
+  document.querySelectorAll('.nav-item[data-view]').forEach(b => b.classList.toggle('active', b.dataset.view === ui.view));
+  const box = $('lists'); box.innerHTML = '';
+  for (const l of liveLists()){
+    const b = el('button', 'nav-item' + (ui.view === l.id ? ' active' : ''));
+    const dot = el('span', 'dot'); dot.style.background = l.color;
+    b.append(dot, el('span', 'name', l.name), el('span', 'count', tasks.filter(t => t.listId === l.id).length || ''));
+    b.onclick = () => setView(l.id);
+    b.addEventListener('dragover', e => { if (dragId){ e.preventDefault(); b.classList.add('active'); } });
+    b.addEventListener('dragleave', () => b.classList.toggle('active', ui.view === l.id));
+    b.addEventListener('drop', e => { e.preventDefault(); const t = data.tasks[dragId]; if (t){ touch(t, { listId:l.id }); save(); render(); toast(`Moved to ${l.name}`); } });
+    box.append(b);
+  }
+}
+
+function setView(v){
+  ui.view = v; if (data.lists[v]) ui.lastListId = v; saveUI();
+  closeDetail(); closeSide(); render();
+  $('main').scrollTop = 0;
+}
+
+function renderMain(){
+  const isList = !!data.lists[ui.view] && !data.lists[ui.view].deleted;
+  if (!isList && ui.view !== 'today' && ui.view !== 'all') ui.view = 'today';
+  const list = data.lists[ui.view];
+  const title = $('title');
+  title.textContent = ui.view === 'today' ? 'Today' : ui.view === 'all' ? 'All Tasks' : list.name;
+  title.style.color = isList ? list.color : '';
+  $('list-menu-wrap').style.display = isList ? '' : 'none';
+  $('quick-input').placeholder = isList ? `Add to ${list.name} — try “Call mom tomorrow”` : 'Add a task — try “Pay rent every month 1/1 !”';
+
+  let tasks = liveTasks();
+  if (isList) tasks = tasks.filter(t => t.listId === ui.view);
+  const r = ranges();
+  if (ui.view === 'today') tasks = tasks.filter(t => (!t.done && t.due && t.due <= r.today) || (t.done && t.doneAt && fmt(new Date(t.doneAt)) === r.today));
+
+  const groups = {};
+  for (const t of tasks){ const b = bucketOf(t); (groups[b] ||= []).push(t); }
+
+  const box = $('sections'); box.innerHTML = '';
+  const showAllSections = isList || ui.view === 'all';
+  let anyTask = false;
+  for (const s of SECTIONS){
+    const items = (groups[s.key] || []).sort((a,b) => (a.order||0) - (b.order||0) || a.createdAt - b.createdAt);
+    if (ui.view === 'today' && !['overdue','today'].includes(s.key)) continue;
+    if (s.key === 'overdue' && !items.length) continue;
+    if (!sectionAvailable(s.key) && !items.length) continue;
+    if (!showAllSections && !items.length) continue;
+    if (items.length) anyTask = true;
+    box.append(renderSection(s, items, !isList));
+  }
+  // Completed
+  const done = (groups.done || []).sort((a,b) => (b.doneAt||0) - (a.doneAt||0));
+  if (done.length){
+    const sec = el('div', 'section');
+    const head = el('div', 'sec-head sec-toggle');
+    const open = !!ui.showDone[ui.view];
+    head.append(el('h3', null, (open ? '▾ ' : '▸ ') + 'Completed'), el('span', 'n', done.length));
+    head.onclick = () => { ui.showDone[ui.view] = !open; saveUI(); renderMain(); };
+    sec.append(head);
+    if (open){
+      done.slice(0, 200).forEach(t => sec.append(renderTask(t, !isList)));
+      const c = el('button', 'clear-done', 'Clear completed');
+      c.onclick = () => { const ids = done.map(t => t.id); ids.forEach(id => touch(data.tasks[id], { deleted:true })); save(); render();
+        toast(`Cleared ${ids.length} task${ids.length>1?'s':''}`, () => { ids.forEach(id => touch(data.tasks[id], { deleted:false })); save(); render(); }); };
+      sec.append(c);
+    }
+    box.append(sec);
+  }
+  if (ui.view === 'today' && !anyTask){
+    box.append(el('div', 'welcome', done.length ? 'All done for today. 🎉' : 'Nothing due today. Enjoy it — or add something above.'));
+  }
+}
+
+function renderSection(s, items, showList){
+  const sec = el('div', 'section ' + s.key);
+  sec.dataset.key = s.key;
+  const head = el('div', 'sec-head');
+  head.append(el('h3', null, s.name));
+  const sub = sectionSub(s.key); if (sub) head.append(el('span', 'sub', sub));
+  if (items.length) head.append(el('span', 'n', items.length));
+  sec.append(head);
+  items.forEach(t => sec.append(renderTask(t, showList)));
+  if (s.key !== 'overdue') sec.append(el('div', 'empty-drop', 'Drop here'));
+
+  if (s.key !== 'overdue'){
+    sec.addEventListener('dragover', e => { if (!dragId) return; e.preventDefault(); sec.classList.add('drop-target'); });
+    sec.addEventListener('dragleave', e => { if (!sec.contains(e.relatedTarget)) sec.classList.remove('drop-target'); });
+    sec.addEventListener('drop', e => {
+      e.preventDefault(); sec.classList.remove('drop-target');
+      const t = data.tasks[dragId]; if (!t) return;
+      const changes = {};
+      if (bucketOf(t) !== s.key) changes.due = dueForSection(s.key, t.due);
+      // reorder relative to drop target row
+      const rows = [...sec.querySelectorAll('.task')].filter(r => r.dataset.id !== dragId);
+      const idx = dropIndex(rows, e.clientY);
+      const ordered = rows.map(r => data.tasks[r.dataset.id]);
+      const before = ordered[idx - 1], after = ordered[idx];
+      if (before && after) changes.order = ((before.order||0) + (after.order||0)) / 2;
+      else if (before) changes.order = (before.order||0) + 1;
+      else if (after) changes.order = (after.order||0) - 1;
+      touch(t, changes); save(); render();
+    });
+  }
+  return sec;
+}
+function dropIndex(rows, y){
+  for (let i = 0; i < rows.length; i++){ const b = rows[i].getBoundingClientRect(); if (y < b.top + b.height/2) return i; }
+  return rows.length;
+}
+
+let dragId = null;
+function renderTask(t, showList){
+  const list = data.lists[t.listId];
+  const row = el('div', 'task' + (t.done ? ' done' : '') + (selectedId === t.id ? ' selected' : ''));
+  row.dataset.id = t.id;
+  row.style.setProperty('--c', list?.color || 'var(--muted)');
+  if (!t.done){
+    row.draggable = true;
+    row.addEventListener('dragstart', e => { dragId = t.id; e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', t.title); document.body.classList.add('dragging-any'); });
+    row.addEventListener('dragend', () => { dragId = null; document.body.classList.remove('dragging-any'); document.querySelectorAll('.drop-target').forEach(x => x.classList.remove('drop-target')); });
+  }
+  const chk = el('button', 'check'); chk.setAttribute('aria-label', t.done ? 'Mark not done' : 'Complete');
+  chk.onclick = e => { e.stopPropagation(); toggleDone(t.id); };
+  const body = el('div', 't-body');
+  body.append(el('div', 't-title', t.title));
+  const meta = el('div', 't-meta');
+  const b = bucketOf(t);
+  if (t.due && (b === 'overdue')) meta.append(el('span', 'late', prettyDate(t.due)));
+  else if (t.due && (b === 'week' || b === 'nextweek' || b === 'later')) meta.append(el('span', null, prettyDate(t.due)));
+  if (t.repeat) meta.append(el('span', null, '↻ ' + t.repeat));
+  if (t.notes && t.notes.trim()) meta.append(el('span', null, '✎ note'));
+  if (showList && list){ const s = el('span', 'lst'); const i = el('i'); i.style.background = list.color; s.append(i, document.createTextNode(list.name)); meta.append(s); }
+  if (meta.childNodes.length) body.append(meta);
+  body.onclick = () => openDetail(t.id);
+  const flag = el('button', 'flag' + (t.flagged ? ' on' : ''), t.flagged ? '★' : '☆');
+  flag.title = 'Flag';
+  flag.onclick = e => { e.stopPropagation(); touch(t, { flagged: !t.flagged }); save(); render(); };
+  row.append(chk, body, flag);
+  return row;
+}
+
+/* ============================================================
+   Detail panel
+   ============================================================ */
+function openDetail(id){ selectedId = id; renderDetail(); $('detail').classList.add('open'); document.querySelectorAll('.task').forEach(r => r.classList.toggle('selected', r.dataset.id === id)); }
+function closeDetail(){ selectedId = null; $('detail').classList.remove('open'); document.querySelectorAll('.task.selected').forEach(r => r.classList.remove('selected')); }
+
+function renderDetail(){
+  const t = data.tasks[selectedId];
+  const d = $('detail');
+  if (!t || t.deleted){ closeDetail(); return; }
+  // Keep focus/caret if the user is typing in the panel
+  const active = document.activeElement;
+  if (d.contains(active) && (active.classList.contains('d-title') || active.classList.contains('d-notes'))) return;
+  d.innerHTML = '';
+  const top = el('div', 'd-top');
+  const done = el('button', 'chip' + (t.done ? ' on' : ''), t.done ? '✓ Completed' : 'Mark complete');
+  done.onclick = () => toggleDone(t.id);
+  const close = el('button', 'icon-btn', '✕'); close.onclick = closeDetail;
+  top.append(done, close);
+
+  const title = el('textarea', 'd-title'); title.rows = 1; title.value = t.title;
+  const grow = () => { title.style.height = 'auto'; title.style.height = title.scrollHeight + 'px'; };
+  title.oninput = () => { grow(); touch(t, { title: title.value }); save(); renderMain(); };
+  title.onkeydown = e => { if (e.key === 'Enter'){ e.preventDefault(); title.blur(); } };
+  title.onblur = () => { if (!title.value.trim()){ touch(t, { title:'Untitled' }); save(); render(); } };
+  setTimeout(grow);
+
+  const notes = el('textarea', 'd-notes'); notes.placeholder = 'Notes'; notes.value = t.notes || '';
+  notes.oninput = () => { touch(t, { notes: notes.value }); save(); renderMain(); };
+
+  const r = ranges();
+  const chips = el('div', 'chips');
+  const opts = [['Today', r.today], ['Tomorrow', r.tomorrow], ['This Weekend', addDays(r.today, Math.max(1, 5 - weekdayMon(r.today)))], ['Next Week', r.nextStart], ['Someday', null]];
+  if (weekdayMon(r.today) >= 5) opts.splice(2, 1);
+  for (const [label, val] of opts){
+    const c = el('button', 'chip' + ((t.due || null) === val ? ' on' : ''), label);
+    c.onclick = () => { touch(t, { due: val }); save(); render(); };
+    chips.append(c);
+  }
+  const dateRow = el('div', 'row2'); dateRow.style.marginTop = '8px';
+  const date = el('input', 'field'); date.type = 'date'; date.value = t.due || '';
+  date.onchange = () => { touch(t, { due: date.value || null }); save(); render(); };
+  const rep = el('select', 'field');
+  [['','Doesn’t repeat'],['daily','Every day'],['weekdays','Every weekday'],['weekly','Every week'],['monthly','Every month'],['yearly','Every year']]
+    .forEach(([v,l]) => { const o = el('option', null, l); o.value = v; if ((t.repeat||'') === v) o.selected = true; rep.append(o); });
+  rep.onchange = () => { touch(t, { repeat: rep.value, due: t.due || (rep.value ? r.today : t.due) }); save(); render(); };
+  dateRow.append(date, rep);
+
+  const listSel = el('select', 'field');
+  liveLists().forEach(l => { const o = el('option', null, l.name); o.value = l.id; if (l.id === t.listId) o.selected = true; listSel.append(o); });
+  listSel.onchange = () => { touch(t, { listId: listSel.value }); save(); render(); };
+
+  const flagRow = el('div', 'chips');
+  const fb = el('button', 'chip' + (t.flagged ? ' on' : ''), t.flagged ? '★ Flagged' : '☆ Flag');
+  fb.onclick = () => { touch(t, { flagged: !t.flagged }); save(); render(); };
+  flagRow.append(fb);
+
+  const foot = el('div', 'd-foot');
+  foot.append(el('span', null, 'Created ' + new Date(t.createdAt || t.updatedAt).toLocaleDateString()));
+  const del = el('button', 'danger-btn', 'Delete'); del.onclick = () => deleteTask(t.id);
+  foot.append(del);
+
+  d.append(top, title, notes, el('div', 'd-label', 'When'), chips, dateRow, el('div', 'd-label', 'List'), listSel, el('div', 'd-label', 'Flag'), flagRow, foot);
+}
+
+/* ============================================================
+   Modals: lists & settings
+   ============================================================ */
+function openModal(build){ const m = $('modal'); m.innerHTML = ''; build(m); $('backdrop').classList.add('open'); }
+function closeModal(){ $('backdrop').classList.remove('open'); }
+$('backdrop').addEventListener('mousedown', e => { if (e.target === $('backdrop')) closeModal(); });
+
+function listModal(existing){
+  openModal(m => {
+    m.append(el('h2', null, existing ? 'Edit list' : 'New list'));
+    const name = el('input', 'field'); name.placeholder = 'List name'; name.value = existing?.name || ''; name.style.margin = '12px 0';
+    let color = existing?.color || COLORS[liveLists().length % COLORS.length];
+    const sw = el('div', 'swatches');
+    const drawSw = () => { sw.innerHTML = ''; COLORS.forEach(c => { const b = el('button', 'sw' + (c === color ? ' on' : '')); b.style.background = c; b.onclick = () => { color = c; drawSw(); }; sw.append(b); }); };
+    drawSw();
+    const row = el('div', 'btn-row');
+    const ok = el('button', 'btn', existing ? 'Save' : 'Create');
+    const cancel = el('button', 'btn secondary', 'Cancel'); cancel.onclick = closeModal;
+    const submit = () => {
+      const n = name.value.trim(); if (!n) return name.focus();
+      if (existing){ touch(existing, { name:n, color }); save(); }
+      else { const l = createList(n); touch(l, { color }); save(); ui.view = l.id; saveUI(); }
+      closeModal(); render();
+    };
+    ok.onclick = submit; name.onkeydown = e => { if (e.key === 'Enter') submit(); };
+    row.append(ok, cancel);
+    m.append(name, sw, row);
+    setTimeout(() => name.focus(), 50);
+  });
+}
+
+function settingsModal(){
+  openModal(m => {
+    m.append(el('h2', null, 'Sync & settings'));
+    if (syncCfg?.token){
+      m.append(el('p', null, `Syncing with your private GitHub Gist. Last synced: ${syncCfg.lastSync ? new Date(syncCfg.lastSync).toLocaleString() : 'never'}.`));
+      const row = el('div', 'btn-row');
+      const now_ = el('button', 'btn', 'Sync now'); now_.onclick = () => { sync(true); closeModal(); };
+      const off = el('button', 'btn secondary', 'Turn off sync on this device');
+      off.onclick = () => { if (confirm('Stop syncing on this device? Your tasks stay here and in the Gist.')){ syncCfg = null; localStorage.removeItem(SYNC_KEY); setSyncStatus('', 'Not syncing'); closeModal(); } };
+      row.append(now_, off); m.append(row);
+    } else {
+      m.append(el('p', null, 'Keep your tasks in sync across your phone, tablet and computers, free. Your tasks are saved in a private (“secret”) Gist on your own GitHub account. Do this once on each device:'));
+      const ol = el('ol');
+      const li1 = el('li'); li1.append('Create a GitHub token: open ');
+      const a = el('a', null, 'this link'); a.href = 'https://github.com/settings/tokens/new?scopes=gist&description=Shortlist%20sync'; a.target = '_blank'; a.rel = 'noopener';
+      li1.append(a, ', set Expiration to “No expiration”, keep only the “gist” box checked, and click Generate token.');
+      ol.append(li1, el('li', null, 'Copy the token (starts with ghp_) and paste it below. Use the same token on every device, or make one per device.'));
+      m.append(ol);
+      const tok = el('input', 'field'); tok.placeholder = 'ghp_…'; tok.autocomplete = 'off'; tok.spellcheck = false;
+      const msg = el('p'); msg.style.minHeight = '20px';
+      const row = el('div', 'btn-row');
+      const go = el('button', 'btn', 'Connect');
+      go.onclick = async () => {
+        const token = tok.value.trim(); if (!token) return tok.focus();
+        go.disabled = true; msg.textContent = 'Connecting…';
+        try {
+          syncCfg = { token, gistId:null, lastSync:null };
+          await connectGist();
+          localStorage.setItem(SYNC_KEY, JSON.stringify(syncCfg));
+          await sync(true);
+          closeModal(); toast('Sync is on');
+        } catch(e){ syncCfg = null; msg.textContent = 'Could not connect: ' + e.message; go.disabled = false; }
+      };
+      row.append(go); m.append(tok, msg, row);
+    }
+    m.append(el('div', 'd-label', 'Backup'));
+    const row2 = el('div', 'btn-row');
+    const exp = el('button', 'btn secondary', 'Export JSON');
+    exp.onclick = () => { const blob = new Blob([JSON.stringify(data, null, 2)], { type:'application/json' }); const a = el('a'); a.href = URL.createObjectURL(blob); a.download = `shortlist-backup-${todayStr()}.json`; a.click(); };
+    const imp = el('button', 'btn secondary', 'Import JSON');
+    imp.onclick = () => { const f = el('input'); f.type = 'file'; f.accept = 'application/json,.json'; f.onchange = async () => {
+      try { const d = JSON.parse(await f.files[0].text()); if (!d.lists || !d.tasks) throw new Error('Not a Shortlist backup');
+        data = merge(data, d); save(); render(); closeModal(); toast('Imported'); } catch(e){ alert('Import failed: ' + e.message); } }; f.click(); };
+    row2.append(exp, imp); m.append(row2);
+    m.append(el('div', 'd-label', 'Tips'));
+    const tips = el('p'); tips.innerHTML = 'Quick add understands <b>today</b>, <b>tomorrow</b>, <b>fri</b>, <b>next week</b>, <b>in 3 days</b>, <b>12/25</b>, <b>dec 25</b>, <b>someday</b>, <b>every week</b>, and <b>!</b> to flag. Drag tasks between sections on a computer, or tap a task to change its date. Press <b>N</b> to add a task, <b>Esc</b> to close.';
+    m.append(tips);
+    const closeRow = el('div', 'btn-row'); const c = el('button', 'btn secondary', 'Close'); c.onclick = closeModal; closeRow.append(c); m.append(closeRow);
+  });
+}
+
+/* ============================================================
+   Sync (GitHub Gist, last-writer-wins per item)
+   ============================================================ */
+async function gh(path, opts = {}){
+  const res = await fetch('https://api.github.com' + path, {
+    ...opts, cache:'no-store',
+    headers:{ 'Authorization':'Bearer ' + syncCfg.token, 'Accept':'application/vnd.github+json', 'Content-Type':'application/json', ...(opts.headers||{}) }
+  });
+  if (res.status === 401) throw new Error('GitHub rejected the token (expired or wrong?)');
+  if (res.status === 404) { const e = new Error('Not found'); e.status = 404; throw e; }
+  if (!res.ok) throw new Error(`GitHub error ${res.status}`);
+  return res.json();
+}
+async function connectGist(){
+  // Look for an existing Shortlist gist so every device finds the same one
+  for (let page = 1; page <= 10; page++){
+    const gists = await gh(`/gists?per_page=100&page=${page}`);
+    const found = gists.find(g => g.files && g.files[GIST_FILE]);
+    if (found){ syncCfg.gistId = found.id; return; }
+    if (gists.length < 100) break;
+  }
+  const g = await gh('/gists', { method:'POST', body: JSON.stringify({ description:'Shortlist sync data (private)', public:false, files:{ [GIST_FILE]:{ content: JSON.stringify(data) } } }) });
+  syncCfg.gistId = g.id;
+}
+function merge(a, b){
+  const out = { lists:{}, tasks:{} };
+  for (const k of ['lists','tasks']){
+    const ids = new Set([...Object.keys(a[k]||{}), ...Object.keys(b[k]||{})]);
+    for (const id of ids){
+      const x = a[k]?.[id], y = b[k]?.[id];
+      out[k][id] = !x ? y : !y ? x : ((y.updatedAt||0) > (x.updatedAt||0) ? y : x);
+    }
+  }
+  // Forget tombstones older than 60 days
+  const cutoff = now() - 60*864e5;
+  for (const k of ['lists','tasks']) for (const id in out[k]) if (out[k][id].deleted && out[k][id].updatedAt < cutoff) delete out[k][id];
+  return out;
+}
+function differs(a, b){
+  for (const k of ['lists','tasks']){
+    const ka = Object.keys(a[k]||{}), kb = Object.keys(b[k]||{});
+    if (ka.length !== kb.length) return true;
+    for (const id of ka) if (!b[k][id] || b[k][id].updatedAt !== a[k][id].updatedAt) return true;
+  }
+  return false;
+}
+function setSyncStatus(cls, text){ const p = $('sync-pill'); p.className = 'sync-pill ' + cls; $('sync-text').textContent = text; }
+
+let syncing = false, syncTimer = null;
+function scheduleSync(ms){ if (!syncCfg?.token) return; clearTimeout(syncTimer); syncTimer = setTimeout(() => sync(), ms); }
+async function sync(manual = false){
+  if (!syncCfg?.token) return;
+  if (syncing){ scheduleSync(2000); return; }
+  if (!navigator.onLine){ setSyncStatus('err', 'Offline — will sync later'); return; }
+  syncing = true; setSyncStatus('busy', 'Syncing…');
+  try {
+    if (!syncCfg.gistId) await connectGist();
+    let g;
+    try { g = await gh(`/gists/${syncCfg.gistId}`); }
+    catch(e){ if (e.status === 404){ syncCfg.gistId = null; await connectGist(); g = await gh(`/gists/${syncCfg.gistId}`); } else throw e; }
+    const file = g.files[GIST_FILE];
+    let remote = { lists:{}, tasks:{} };
+    if (file){
+      let content = file.content;
+      if (file.truncated) content = await (await fetch(file.raw_url, { cache:'no-store' })).text();
+      try { remote = JSON.parse(content); } catch(e){}
+    }
+    const wasDirty = dirty; dirty = false;
+    const merged = merge(data, remote);
+    const localChanged = differs(merged, data);
+    data = merged;
+    localStorage.setItem(STORE_KEY, JSON.stringify(data));
+    if (differs(merged, remote) || wasDirty){
+      await gh(`/gists/${syncCfg.gistId}`, { method:'PATCH', body: JSON.stringify({ files:{ [GIST_FILE]:{ content: JSON.stringify(data) } } }) });
+    }
+    syncCfg.lastSync = now(); localStorage.setItem(SYNC_KEY, JSON.stringify(syncCfg));
+    setSyncStatus('ok', 'Synced ' + new Date().toLocaleTimeString([], { hour:'numeric', minute:'2-digit' }));
+    if (localChanged) render();
+  } catch(e){
+    dirty = true;
+    setSyncStatus('err', 'Sync failed — tap for details');
+    console.error(e);
+    if (manual) toast('Sync failed: ' + e.message);
+  } finally { syncing = false; }
+}
+
+/* ============================================================
+   Wiring
+   ============================================================ */
+const qi = $('quick-input');
+$('quick').onsubmit = e => { e.preventDefault(); addTask(qi.value); qi.value = ''; $('hint').innerHTML = ''; };
+qi.oninput = () => {
+  const p = parseQuick(qi.value);
+  const h = $('hint'); h.innerHTML = '';
+  if (p.labels.length){ h.append('Will add: '); p.labels.forEach((l,i) => { if (i) h.append(' · '); h.append(el('b', null, l)); }); }
+};
+
+document.querySelectorAll('.nav-item[data-view]').forEach(b => b.onclick = () => setView(b.dataset.view));
+$('add-list').onclick = () => listModal();
+$('open-settings').onclick = settingsModal;
+$('sync-pill').onclick = settingsModal;
+
+function closeSide(){ $('side').classList.remove('open'); $('scrim').classList.remove('open'); }
+$('menu-btn').onclick = () => { $('side').classList.add('open'); $('scrim').classList.add('open'); };
+$('scrim').onclick = () => { closeSide(); closeDetail(); };
+
+$('list-menu-btn').onclick = e => { e.stopPropagation(); $('list-menu').classList.toggle('open'); };
+document.addEventListener('click', () => $('list-menu').classList.remove('open'));
+$('list-menu').onclick = e => {
+  const act = e.target.dataset.act; const l = data.lists[ui.view]; if (!act || !l) return;
+  if (act === 'rename' || act === 'color') listModal(l);
+  if (act === 'up' || act === 'down'){
+    const ls = liveLists(); const i = ls.indexOf(l); const j = act === 'up' ? i - 1 : i + 1;
+    if (j >= 0 && j < ls.length){ const o = ls[j].order; touch(ls[j], { order: l.order }); touch(l, { order: o === l.order ? o + (act==='up'?-1:1) : o }); save(); render(); }
+  }
+  if (act === 'delete'){
+    const n = liveTasks().filter(t => t.listId === l.id && !t.done).length;
+    if (!confirm(`Delete “${l.name}”${n ? ` and its ${n} open task${n>1?'s':''}` : ''}?`)) return;
+    touch(l, { deleted:true }); save(); setView('today');
+    toast(`Deleted ${l.name}`, () => { touch(l, { deleted:false }); save(); setView(l.id); });
+  }
+};
+
+document.addEventListener('keydown', e => {
+  const typing = /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName) || document.activeElement.isContentEditable;
+  if (e.key === 'Escape'){ if ($('backdrop').classList.contains('open')) closeModal(); else if (typing) document.activeElement.blur(); else closeDetail(); }
+  if (typing) return;
+  if (e.key === 'n' || e.key === '/'){ e.preventDefault(); qi.focus(); }
+  if ((e.key === 'Delete' || e.key === 'Backspace') && selectedId){ e.preventDefault(); deleteTask(selectedId); }
+});
+
+// Re-sync when coming back to the app, periodically, and when the day changes
+let lastDay = todayStr();
+function tick(){ if (todayStr() !== lastDay){ lastDay = todayStr(); render(); } }
+document.addEventListener('visibilitychange', () => { if (!document.hidden){ tick(); sync(); } });
+window.addEventListener('focus', () => { tick(); scheduleSync(300); });
+window.addEventListener('online', () => sync());
+setInterval(() => { tick(); if (!document.hidden) sync(); }, 30000);
+// Another tab on this device changed things
+window.addEventListener('storage', e => { if (e.key === STORE_KEY){ data = load(); render(); } });
+
+if ('serviceWorker' in navigator && location.protocol !== 'file:') navigator.serviceWorker.register('sw.js').catch(() => {});
+
+render();
+if (syncCfg?.token){ setSyncStatus('', 'Connecting…'); sync(); }
+if (!localStorage.getItem(STORE_KEY)) save(false);
+</script>
+</body>
+</html>
